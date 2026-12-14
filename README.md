@@ -58,9 +58,31 @@ Keep route definitions thin in `routes/eventRoutes.js`, and place all `fs/promis
 | --- | --- | --- | --- |
 | `GET` | `/api/events` | Reads `data/events.json` asynchronously and returns all events. Supports optional `?track=` or `?search=` query filtering | `200 OK`, `500 Server Error` |
 | `GET` | `/api/events/:id` | Finds a single event matching `req.params.id`. Returns a JSON error object if the ID does not exist | `200 OK`, `404 Not Found` |
-| `POST` | `/api/events` | Validates the required body fields `title`, `date`, `location` and `capacity`. Generates a unique `id`, appends to `events.json` and saves to disk | `201 Created`, `400 Bad Request` |
+| `POST` | `/api/events` | Validates required fields `title`, `category`, and `date` (with optional `capacity`, defaulting to `50`). Generates a unique `id`, appends to `events.json` and saves to disk | `201 Created`, `400 Bad Request` |
 | `PUT` | `/api/events/:id` | Locates the event by `id`, validates the updated fields, persists the updated array to `events.json` and returns the updated record | `200 OK`, `400` / `404` |
 | `DELETE` | `/api/events/:id` | Removes the matching event from `events.json` and writes the updated array to disk. Returns `404` if the ID is missing | `200 OK`, `404 Not Found` |
+
+### Sample JSON Request Bodies
+
+#### Create Event (`POST /api/events`)
+```json
+{
+  "title": "Node.js & Express Deep Dive",
+  "category": "Workshop",
+  "date": "2026-12-25",
+  "capacity": 80
+}
+```
+
+#### Update Event (`PUT /api/events/:id`)
+```json
+{
+  "title": "Node.js & Express Deep Dive (Updated)",
+  "category": "Workshop",
+  "date": "2026-12-26",
+  "capacity": 100
+}
+```
 
 ## Verify Before You Push
 - [ ] **All 5 routes:** test each one in Thunder Client / Postman, including `200`, `201`, `400` and `404` responses.
