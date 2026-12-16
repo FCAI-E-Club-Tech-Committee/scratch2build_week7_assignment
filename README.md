@@ -63,10 +63,10 @@ Keep route definitions thin in `routes/eventRoutes.js`, and place all `fs/promis
 | `DELETE` | `/api/events/:id` | Removes the matching event from `events.json` and writes the updated array to disk. Returns `404` if the ID is missing | `200 OK`, `404 Not Found` |
 
 ## Verify Before You Push
-- [ ] **All 5 routes:** test each one in Thunder Client / Postman, including `200`, `201`, `400` and `404` responses.
-- [ ] **Persistence:** create and update events, stop and restart `node server.js`, and confirm the changes are still in `data/events.json`.
-- [ ] **Separation:** routes stay thin, and the `fs/promises` logic and `try/catch` blocks live in the controller.
-- [ ] **Git hygiene:** `node_modules/` is excluded by `.gitignore` and you worked on a `feature/*` branch.
+- [x] **All 5 routes:** test each one in Thunder Client / Postman, including `200`, `201`, `400` and `404` responses.
+- [x] **Persistence:** create and update events, stop and restart `node server.js`, and confirm the changes are still in `data/events.json`.
+- [x] **Separation:** routes stay thin, and the `fs/promises` logic and `try/catch` blocks live in the controller.
+- [x] **Git hygiene:** `node_modules/` is excluded by `.gitignore` and you worked on a `feature/*` branch.
 
 ## Git Workflow
 - `main` is never pushed to directly.
