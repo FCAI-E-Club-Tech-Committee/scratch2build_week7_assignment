@@ -16,6 +16,7 @@
  * }
  */
 
+import { write } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -46,8 +47,12 @@ async function writeEventsToDisk(events) {
 export async function getAllEvents(req, res, next) {
   try {
     // TODO: Read events from disk and send 200 JSON response
-    res.status(501).json({ error: "getAllEvents not implemented yet" });
-  } catch (error) {
+    const events= await readEventsFromDisk();
+    if(!Array.isArray(events) || events.length <0){
+       return false;
+    }
+    return res.status(200).json({ count: events.length, events });
+  } catch (error) { 
     next(error);
   }
 }
@@ -61,8 +66,15 @@ export async function getAllEvents(req, res, next) {
 export async function getEventById(req, res, next) {
   try {
     // TODO: Find event by req.params.id or return 404
-    res.status(501).json({ error: "getEventById not implemented yet" });
+    const data= await readEventsFromDisk();
+    const id= (req.params.id);
+    const event= data.find((item)=>{return item.id==id});
+    if(!event){
+    return  res.status(404).json({ error: "..." });
+    }
+   return res.status(200).json(event);
   } catch (error) {
+    
     next(error);
   }
 }
@@ -77,9 +89,17 @@ export async function getEventById(req, res, next) {
 export async function createEvent(req, res, next) {
   try {
     // TODO: Validate req.body, append new event, write to disk, and return 201
-    res.status(501).json({ error: "createEvent not implemented yet" });
+    const {title,category,date,capacity}=req.body;
+    if(!(typeof title=="string") || (title.trim() === "") || !(typeof category == "string") || (category.trim() === "") || !(typeof date=="string") || (date.trim() === "")){
+    return  res.status(400).json({error: "..."});
+    }
+    const newevent={id: `evt_${Date.now()}`,title:title,category:category,date: date,capacity: capacity ||50};
+    const data= await readEventsFromDisk();
+    data.push(newevent);
+    const save= await writeEventsToDisk(data);
+   return res.status(201).json(newevent);
   } catch (error) {
-    next(error);
+         next(error);
   }
 }
 
@@ -91,8 +111,30 @@ export async function createEvent(req, res, next) {
  */
 export async function updateEvent(req, res, next) {
   try {
-    // TODO: Validate, update matching event, save to disk, and return 200
-    res.status(501).json({ error: "updateEvent not implemented yet" });
+    const data = await readEventsFromDisk();
+    const id = req.params.id;
+    const index = data.findIndex((item) => item.id === id);
+
+    if (index === -1) {
+      return res.status(404).json({ error: "Event not found" });
+    }
+
+    const { title, category, date, capacity } = req.body;
+    if (
+      typeof title !== "string" ||  title.trim() === "" ||  typeof category !== "string" ||  category.trim() === "" ||  typeof date !== "string" ||  date.trim() === "") {
+      return res.status(400).json({ error: "title, category, and date are required" });
+    }
+    data[index] = {
+      ...data[index],
+      title: title.trim(),
+      category: category.trim(),
+      date: date.trim(),
+      capacity: capacity ?? data[index].capacity ?? 50,
+      id: data[index].id,
+    };
+
+    await writeEventsToDisk(data);
+    return res.status(200).json(data[index]);
   } catch (error) {
     next(error);
   }
@@ -106,8 +148,19 @@ export async function updateEvent(req, res, next) {
 export async function deleteEvent(req, res, next) {
   try {
     // TODO: Delete matching event, save to disk, and return 200 confirmation
-    res.status(501).json({ error: "deleteEvent not implemented yet" });
+    const data= await readEventsFromDisk();
+    const id= (req.params.id);
+    const index=data.findIndex((item)=>{
+      return item.id == id;
+    });
+    if(index === -1){
+    return  res.status(404).json({data: "not valid"});
+    }
+    const deleteddata= data.splice(index,1);
+    const saved= await writeEventsToDisk(data);
+   return res.status(200).json({data: deleteddata});
   } catch (error) {
+    
     next(error);
   }
 }
