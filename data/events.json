@@ -19,5 +19,12 @@
     "category": "Workshop",
     "date": "2026-12-20",
     "capacity": 30
+  },
+  {
+    "id": "evt_1797493757624",
+    "title": "Test Event",
+    "category": "Workshop",
+    "date": "2026-12-25",
+    "capacity": 50
   }
 ]

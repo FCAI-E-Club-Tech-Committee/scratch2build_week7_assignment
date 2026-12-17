@@ -1,0 +1,14 @@
+{
+  "name": "scratch2build-w7-event-api",
+  "version": "1.0.0",
+  "description": "Scratch2Build Week 7 Assignment #7 — Express RESTful Event API with File JSON Storage",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
