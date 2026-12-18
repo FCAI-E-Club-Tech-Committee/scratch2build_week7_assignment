@@ -45,8 +45,26 @@ async function writeEventsToDisk(events) {
  */
 export async function getAllEvents(req, res, next) {
   try {
-    // TODO: Read events from disk and send 200 JSON response
-    res.status(501).json({ error: "getAllEvents not implemented yet" });
+    let events = await readEventsFromDisk();
+    const { track, category, search } = req.query;
+
+    const filterTerm = (track || category || "").trim().toLowerCase();
+    if (filterTerm) {
+      events = events.filter(
+        (evt) => evt.category && evt.category.toLowerCase() === filterTerm
+      );
+    }
+
+    if (search && search.trim() !== "") {
+      const q = search.trim().toLowerCase();
+      events = events.filter(
+        (evt) =>
+          (evt.title && evt.title.toLowerCase().includes(q)) ||
+          (evt.category && evt.category.toLowerCase().includes(q))
+      );
+    }
+
+    res.status(200).json({ count: events.length, events });
   } catch (error) {
     next(error);
   }
@@ -60,8 +78,14 @@ export async function getAllEvents(req, res, next) {
  */
 export async function getEventById(req, res, next) {
   try {
-    // TODO: Find event by req.params.id or return 404
-    res.status(501).json({ error: "getEventById not implemented yet" });
+    const events = await readEventsFromDisk();
+    const event = events.find((evt) => evt.id === req.params.id);
+
+    if (!event) {
+      return res.status(404).json({ error: `Event with id '${req.params.id}' not found` });
+    }
+
+    res.status(200).json(event);
   } catch (error) {
     next(error);
   }
@@ -76,8 +100,42 @@ export async function getEventById(req, res, next) {
  */
 export async function createEvent(req, res, next) {
   try {
-    // TODO: Validate req.body, append new event, write to disk, and return 201
-    res.status(501).json({ error: "createEvent not implemented yet" });
+    const { title, category, date, capacity } = req.body;
+
+    if (
+      typeof title !== "string" || !title.trim() ||
+      typeof category !== "string" || !category.trim() ||
+      typeof date !== "string" || !date.trim()
+    ) {
+      return res.status(400).json({
+        error: "title, category, and date are required non-empty strings",
+      });
+    }
+
+    let parsedCapacity = 50;
+    if (capacity !== undefined) {
+      const num = Number(capacity);
+      if (!Number.isFinite(num) || num <= 0) {
+        return res.status(400).json({
+          error: "capacity must be a positive number",
+        });
+      }
+      parsedCapacity = num;
+    }
+
+    const events = await readEventsFromDisk();
+    const newEvent = {
+      id: `evt_${Date.now()}`,
+      title: title.trim(),
+      category: category.trim(),
+      date: date.trim(),
+      capacity: parsedCapacity,
+    };
+
+    events.push(newEvent);
+    await writeEventsToDisk(events);
+
+    res.status(201).json(newEvent);
   } catch (error) {
     next(error);
   }
@@ -91,8 +149,49 @@ export async function createEvent(req, res, next) {
  */
 export async function updateEvent(req, res, next) {
   try {
-    // TODO: Validate, update matching event, save to disk, and return 200
-    res.status(501).json({ error: "updateEvent not implemented yet" });
+    const events = await readEventsFromDisk();
+    const index = events.findIndex((evt) => evt.id === req.params.id);
+
+    if (index === -1) {
+      return res.status(404).json({ error: `Event with id '${req.params.id}' not found` });
+    }
+
+    const { title, category, date, capacity } = req.body;
+
+    if (
+      typeof title !== "string" || !title.trim() ||
+      typeof category !== "string" || !category.trim() ||
+      typeof date !== "string" || !date.trim()
+    ) {
+      return res.status(400).json({
+        error: "title, category, and date are required non-empty strings",
+      });
+    }
+
+    let parsedCapacity = events[index].capacity;
+    if (capacity !== undefined) {
+      const num = Number(capacity);
+      if (!Number.isFinite(num) || num <= 0) {
+        return res.status(400).json({
+          error: "capacity must be a positive number",
+        });
+      }
+      parsedCapacity = num;
+    }
+
+    const updatedEvent = {
+      ...events[index],
+      id: events[index].id,
+      title: title.trim(),
+      category: category.trim(),
+      date: date.trim(),
+      capacity: parsedCapacity,
+    };
+
+    events[index] = updatedEvent;
+    await writeEventsToDisk(events);
+
+    res.status(200).json(updatedEvent);
   } catch (error) {
     next(error);
   }
@@ -105,8 +204,17 @@ export async function updateEvent(req, res, next) {
  */
 export async function deleteEvent(req, res, next) {
   try {
-    // TODO: Delete matching event, save to disk, and return 200 confirmation
-    res.status(501).json({ error: "deleteEvent not implemented yet" });
+    const events = await readEventsFromDisk();
+    const index = events.findIndex((evt) => evt.id === req.params.id);
+
+    if (index === -1) {
+      return res.status(404).json({ error: `Event with id '${req.params.id}' not found` });
+    }
+
+    const [deletedEvent] = events.splice(index, 1);
+    await writeEventsToDisk(events);
+
+    res.status(200).json({ message: "Event deleted successfully", event: deletedEvent });
   } catch (error) {
     next(error);
   }
