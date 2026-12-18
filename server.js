@@ -16,15 +16,17 @@ import eventRoutes from "./routes/eventRoutes.js";
 const app = express();
 const PORT = process.env.PORT || 8000;
 
-// TODO (Step 1): Add built-in JSON body-parsing middleware (`app.use(express.json())`)
+// Step 1: Add built-in JSON body-parsing middleware
+app.use(express.json());
 
+// Step 2: Custom request-logger middleware logging ISO timestamp, method, and URL
+app.use((req, res, next) => {
+  console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`);
+  next();
+});
 
-// TODO (Step 2): Add custom request-logger middleware logging ISO timestamp, method, and URL
-// Remember: Do NOT forget `next()`, or every request will hang!
-
-
-// TODO (Step 3): Mount `eventRoutes` at `/api/events`
-
+// Step 3: Mount `eventRoutes` at `/api/events`
+app.use("/api/events", eventRoutes);
 
 // Health check route (Pre-built for quick verification)
 app.get("/api/health", (req, res) => {
