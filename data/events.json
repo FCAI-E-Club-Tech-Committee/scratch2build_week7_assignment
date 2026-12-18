@@ -1,16 +1,16 @@
 [
   {
-    "id": "evt_101",
-    "title": "Scratch2Build Week 7 Backend Sync",
-    "category": "Workshop",
-    "date": "2026-12-12",
-    "capacity": 60
-  },
-  {
     "id": "evt_102",
     "title": "FCAI E-Club Hackathon Kickoff",
     "category": "Competition",
     "date": "2026-12-20",
     "capacity": 120
+  },
+  {
+    "id": "evt_1797557367547",
+    "title": "My Event",
+    "category": "Workshop",
+    "date": "2026-12-25",
+    "capacity": 50
   }
 ]

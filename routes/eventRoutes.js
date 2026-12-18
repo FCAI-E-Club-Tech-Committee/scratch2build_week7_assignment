@@ -22,7 +22,10 @@ import {
 
 const router = Router();
 
-// TODO: Define the 5 RESTful routes on `router`
-
+router.get("/", getAllEvents);
+router.get("/:id", getEventById);
+router.post("/", createEvent);
+router.put("/:id", updateEvent);
+router.delete("/:id", deleteEvent);
 
 export default router;
