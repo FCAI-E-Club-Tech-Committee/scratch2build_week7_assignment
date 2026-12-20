@@ -39,6 +39,42 @@ async function writeEventsToDisk(events) {
   await fs.writeFile(DATA_PATH, JSON.stringify(events, null, 2), "utf-8");
 }
 
+function isNonEmptyString(value) {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function validateEventPayload(body) {
+  const { title, category, date, capacity } = body ?? {};
+
+  if (!isNonEmptyString(title) || !isNonEmptyString(category) || !isNonEmptyString(date)) {
+    return {
+      valid: false,
+      error: "Fields 'title', 'category', and 'date' are required non-empty strings.",
+    };
+  }
+
+  let normalizedCapacity = 50;
+  if (capacity !== undefined) {
+    if (typeof capacity !== "number" || !Number.isFinite(capacity) || capacity <= 0) {
+      return {
+        valid: false,
+        error: "Field 'capacity' must be a positive number.",
+      };
+    }
+    normalizedCapacity = capacity;
+  }
+
+  return {
+    valid: true,
+    data: {
+      title: title.trim(),
+      category: category.trim(),
+      date: date.trim(),
+      capacity: normalizedCapacity,
+    },
+  };
+}
+
 /**
  * 1. GET /api/events
  * - Return `200 OK` with `{ count: events.length, events }`.
@@ -46,7 +82,8 @@ async function writeEventsToDisk(events) {
 export async function getAllEvents(req, res, next) {
   try {
     // TODO: Read events from disk and send 200 JSON response
-    res.status(501).json({ error: "getAllEvents not implemented yet" });
+    const events = await readEventsFromDisk();
+    res.status(200).json({ count: events.length, events });
   } catch (error) {
     next(error);
   }
@@ -61,7 +98,14 @@ export async function getAllEvents(req, res, next) {
 export async function getEventById(req, res, next) {
   try {
     // TODO: Find event by req.params.id or return 404
-    res.status(501).json({ error: "getEventById not implemented yet" });
+    const events = await readEventsFromDisk();
+    const event = events.find((evt) => evt.id === req.params.id);
+
+    if (!event) {
+      return res.status(404).json({ error: `Event with id '${req.params.id}' not found.` });
+    }
+
+    res.status(200).json(event);
   } catch (error) {
     next(error);
   }
@@ -77,7 +121,21 @@ export async function getEventById(req, res, next) {
 export async function createEvent(req, res, next) {
   try {
     // TODO: Validate req.body, append new event, write to disk, and return 201
-    res.status(501).json({ error: "createEvent not implemented yet" });
+    const validation = validateEventPayload(req.body);
+    if (!validation.valid) {
+      return res.status(400).json({ error: validation.error });
+    }
+
+    const events = await readEventsFromDisk();
+    const newEvent = {
+      id: `evt_${Date.now()}`,
+      ...validation.data,
+    };
+
+    events.push(newEvent);
+    await writeEventsToDisk(events);
+
+    res.status(201).json(newEvent);
   } catch (error) {
     next(error);
   }
@@ -92,7 +150,28 @@ export async function createEvent(req, res, next) {
 export async function updateEvent(req, res, next) {
   try {
     // TODO: Validate, update matching event, save to disk, and return 200
-    res.status(501).json({ error: "updateEvent not implemented yet" });
+    const events = await readEventsFromDisk();
+    const idx = events.findIndex((evt) => evt.id === req.params.id);
+
+    if (idx === -1) {
+      return res.status(404).json({ error: `Event with id '${req.params.id}' not found.` });
+    }
+
+    const validation = validateEventPayload(req.body);
+    if (!validation.valid) {
+      return res.status(400).json({ error: validation.error });
+    }
+
+    const updatedEvent = {
+      ...events[idx],
+      ...validation.data,
+      id: events[idx].id,
+    };
+
+    events[idx] = updatedEvent;
+    await writeEventsToDisk(events);
+
+    res.status(200).json(updatedEvent);
   } catch (error) {
     next(error);
   }
@@ -106,7 +185,20 @@ export async function updateEvent(req, res, next) {
 export async function deleteEvent(req, res, next) {
   try {
     // TODO: Delete matching event, save to disk, and return 200 confirmation
-    res.status(501).json({ error: "deleteEvent not implemented yet" });
+    const events = await readEventsFromDisk();
+    const idx = events.findIndex((evt) => evt.id === req.params.id);
+
+    if (idx === -1) {
+      return res.status(404).json({ error: `Event with id '${req.params.id}' not found.` });
+    }
+
+    const [deletedEvent] = events.splice(idx, 1);
+    await writeEventsToDisk(events);
+
+    res.status(200).json({
+      message: "Event deleted successfully.",
+      event: deletedEvent,
+    });
   } catch (error) {
     next(error);
   }

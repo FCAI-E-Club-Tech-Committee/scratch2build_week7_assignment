@@ -17,14 +17,18 @@ const app = express();
 const PORT = process.env.PORT || 8000;
 
 // TODO (Step 1): Add built-in JSON body-parsing middleware (`app.use(express.json())`)
-
+app.use(express.json());
 
 // TODO (Step 2): Add custom request-logger middleware logging ISO timestamp, method, and URL
 // Remember: Do NOT forget `next()`, or every request will hang!
-
+app.use((req, res, next) => {
+  const timestamp = new Date().toISOString();
+  console.log(`[${timestamp}] ${req.method} ${req.originalUrl}`);
+  next();
+});
 
 // TODO (Step 3): Mount `eventRoutes` at `/api/events`
-
+app.use("/api/events", eventRoutes);
 
 // Health check route (Pre-built for quick verification)
 app.get("/api/health", (req, res) => {
