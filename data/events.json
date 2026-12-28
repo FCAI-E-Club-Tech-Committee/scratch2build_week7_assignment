@@ -4,6 +4,7 @@
     "title": "Scratch2Build Week 7 Backend Sync",
     "category": "Workshop",
     "date": "2026-12-12",
+    "location": "Lab 3",
     "capacity": 60
   },
   {
@@ -11,6 +12,7 @@
     "title": "FCAI E-Club Hackathon Kickoff",
     "category": "Competition",
     "date": "2026-12-20",
+    "location": "Main Hall",
     "capacity": 120
   }
 ]
