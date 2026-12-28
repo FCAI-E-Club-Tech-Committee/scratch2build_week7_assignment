@@ -1,21 +1,3 @@
-/**
- * Scratch2Build — Week 7 Assignment #7
- * File: controllers/eventController.js
- *
- * INSTRUCTIONS:
- * Implement all 5 CRUD controller handlers using non-blocking `fs/promises`
- * (`readFile` / `writeFile`) against `data/events.json`.
- *
- * Event Schema:
- * {
- *   id: string,        // e.g., `evt_${Date.now()}`
- *   title: string,     // required non-empty string
- *   category: string,  // required non-empty string
- *   date: string,      // required non-empty string (YYYY-MM-DD)
- *   capacity: number   // optional positive number (default: 50)
- * }
- */
-
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,89 +6,130 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DATA_PATH = path.join(__dirname, "..", "data", "events.json");
 
-/**
- * Helper: Reads and parses events array from disk asynchronously.
- */
+const TEXT_FIELDS = ["title", "category", "date", "location"];
+
 async function readEventsFromDisk() {
   const raw = await fs.readFile(DATA_PATH, "utf-8");
   return JSON.parse(raw);
 }
 
-/**
- * Helper: Serializes and writes updated events array to disk asynchronously.
- */
 async function writeEventsToDisk(events) {
   await fs.writeFile(DATA_PATH, JSON.stringify(events, null, 2), "utf-8");
 }
 
-/**
- * 1. GET /api/events
- * - Return `200 OK` with `{ count: events.length, events }`.
- */
+// Returns an error message, or null if the event is valid
+function validateEvent(event) {
+  for (const field of TEXT_FIELDS) {
+    if (typeof event[field] !== "string" || event[field].trim() === "") {
+      return `${field} is required and must be a non-empty string`;
+    }
+  }
+  if (!Number.isFinite(event.capacity) || event.capacity <= 0) {
+    return "capacity is required and must be a positive number";
+  }
+  return null;
+}
+
+// GET /api/events (optional ?track= and ?search=)
 export async function getAllEvents(req, res, next) {
   try {
-    // TODO: Read events from disk and send 200 JSON response
-    res.status(501).json({ error: "getAllEvents not implemented yet" });
+    let events = await readEventsFromDisk();
+    const { track, search } = req.query;
+
+    // "track" is matched against the category field
+    if (track) {
+      const wanted = String(track).toLowerCase();
+      events = events.filter((e) => e.category?.toLowerCase() === wanted);
+    }
+    if (search) {
+      const term = String(search).toLowerCase();
+      events = events.filter((e) => e.title?.toLowerCase().includes(term));
+    }
+
+    res.status(200).json({ count: events.length, events });
   } catch (error) {
     next(error);
   }
 }
 
-/**
- * 2. GET /api/events/:id
- * - Find event matching `req.params.id`.
- * - If not found, return `404 Not Found` with `{ error: "..." }`.
- * - If found, return `200 OK` with the event object.
- */
+// GET /api/events/:id
 export async function getEventById(req, res, next) {
   try {
-    // TODO: Find event by req.params.id or return 404
-    res.status(501).json({ error: "getEventById not implemented yet" });
+    const events = await readEventsFromDisk();
+    const event = events.find((e) => e.id === req.params.id);
+
+    if (!event) {
+      return res.status(404).json({ error: "Event not found" });
+    }
+    res.status(200).json(event);
   } catch (error) {
     next(error);
   }
 }
 
-/**
- * 3. POST /api/events
- * - Validate that `title`, `category`, and `date` are non-empty strings.
- * - If invalid, return `400 Bad Request` with `{ error: "..." }`.
- * - Create new event object (`id: \`evt_${Date.now()}\``), persist to disk,
- *   and return `201 Created` with the newly created event.
- */
+// POST /api/events
 export async function createEvent(req, res, next) {
   try {
-    // TODO: Validate req.body, append new event, write to disk, and return 201
-    res.status(501).json({ error: "createEvent not implemented yet" });
+    const { title, category, date, location, capacity } = req.body ?? {};
+    const data = { title, category, date, location, capacity };
+
+    const message = validateEvent(data);
+    if (message) {
+      return res.status(400).json({ error: message });
+    }
+
+    const events = await readEventsFromDisk();
+    const newEvent = { id: `evt_${Date.now()}`, ...data };
+    events.push(newEvent);
+    await writeEventsToDisk(events);
+
+    res.status(201).json(newEvent);
   } catch (error) {
     next(error);
   }
 }
 
-/**
- * 4. PUT /api/events/:id
- * - Find event matching `req.params.id`; return `404 Not Found` if missing.
- * - Validate updated fields (`title`, `category`, `date`); return `400 Bad Request` if invalid.
- * - Update record without overwriting `id`, persist to disk, and return `200 OK`.
- */
+// PUT /api/events/:id
 export async function updateEvent(req, res, next) {
   try {
-    // TODO: Validate, update matching event, save to disk, and return 200
-    res.status(501).json({ error: "updateEvent not implemented yet" });
+    const events = await readEventsFromDisk();
+    const index = events.findIndex((e) => e.id === req.params.id);
+
+    if (index === -1) {
+      return res.status(404).json({ error: "Event not found" });
+    }
+
+    // Fields that are not sent keep their old values
+    const updated = { ...events[index], ...req.body, id: events[index].id };
+
+    const message = validateEvent(updated);
+    if (message) {
+      return res.status(400).json({ error: message });
+    }
+
+    events[index] = updated;
+    await writeEventsToDisk(events);
+
+    res.status(200).json(updated);
   } catch (error) {
     next(error);
   }
 }
 
-/**
- * 5. DELETE /api/events/:id
- * - Find event matching `req.params.id`; return `404 Not Found` if missing.
- * - Remove event from array, persist updated list to disk, and return `200 OK`.
- */
+// DELETE /api/events/:id
 export async function deleteEvent(req, res, next) {
   try {
-    // TODO: Delete matching event, save to disk, and return 200 confirmation
-    res.status(501).json({ error: "deleteEvent not implemented yet" });
+    const events = await readEventsFromDisk();
+    const index = events.findIndex((e) => e.id === req.params.id);
+
+    if (index === -1) {
+      return res.status(404).json({ error: "Event not found" });
+    }
+
+    const [deleted] = events.splice(index, 1);
+    await writeEventsToDisk(events);
+
+    res.status(200).json({ message: "Event deleted", event: deleted });
   } catch (error) {
     next(error);
   }

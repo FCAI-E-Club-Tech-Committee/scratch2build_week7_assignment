@@ -10,6 +10,11 @@
  * - PUT    /:id   -> updateEvent
  * - DELETE /:id   -> deleteEvent
  */
+router.get("/", getAllEvents);
+router.get("/:id", getEventById);
+router.post("/", createEvent);
+router.put("/:id", updateEvent);
+router.delete("/:id", deleteEvent);
 
 import { Router } from "express";
 import {
